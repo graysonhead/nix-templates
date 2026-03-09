@@ -8,23 +8,29 @@
       url = "github:edolstra/flake-compat";
       flake = false;
     };
+    poetry2nix = {
+      url = "github:nix-community/poetry2nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, ... }:
+  outputs = { self, nixpkgs, flake-utils, poetry2nix, ... }:
     flake-utils.lib.eachDefaultSystem (system: let
       pkgs = import nixpkgs { inherit system; };
+      inherit (poetry2nix.lib.mkPoetry2Nix { inherit pkgs; }) mkPoetryApplication mkPoetryEnv overrides;
 
       python = pkgs.python310;
       projectDir = ./.;
-      overrides = pkgs.poetry2nix.overrides.withDefaults (final: prev: {
+      myOverrides = overrides.withDefaults (final: prev: {
         # Python dependency overrides go here
       });
 
       packageName = "changeme";
     in {
 
-      packages.${packageName} = pkgs.poetry2nix.mkPoetryApplication {
-        inherit python projectDir overrides;
+      packages.${packageName} = mkPoetryApplication {
+        inherit python projectDir;
+        overrides = myOverrides;
         # Other dependencies here
         propogatedBuildInputs = [];
       };
@@ -33,8 +39,9 @@
 
       devShell = pkgs.mkShell {
         buildInputs = [
-          (pkgs.poetry2nix.mkPoetryEnv {
-            inherit python projectDir overrides;
+          (mkPoetryEnv {
+            inherit python projectDir;
+            overrides = myOverrides;
           })
           pkgs.python310Packages.poetry
         ];
