@@ -6,7 +6,7 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-bevy = { package = "bevy", version = "0.13.2" }
+bevy = { package = "bevy", version = "0.18.1" }
 
 [profile.dev]
 opt-level = 1

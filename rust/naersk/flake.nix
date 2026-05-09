@@ -36,11 +36,9 @@
 
         ];
       in
-      rec {
+      {
         # Build this with `nix build`, run it with `nix run`
-        defaultPackage = packages.app;
-        packages =
-          {
+        packages = rec {
             app = naersk'.buildPackage {
               # Naersk will look for a `Cargo.toml` in this directory
               src = ./.;
@@ -48,19 +46,20 @@
               nativeBuildInputs = nativeBuildInputs;
               buildInputs = buildInputs;
             };
-            contianer = pkgs.dockerTools.buildImage
+            container = pkgs.dockerTools.buildImage
               {
                 name = "app";
                 config = {
-                  entrypoint = [ "${packages.app}/bin/app" ];
+                  entrypoint = [ "${app}/bin/app" ];
                 };
               };
+            default = app;
           };
 
         # This will be entered by direnv, or by manually running `nix shell`. This ensures
         # that our development environment will have all the correct tools at the correct
         # version for this project.
-        devShell = pkgs.mkShell {
+        devShells.default = pkgs.mkShell {
           # Here we add any tools that we want in our dev-shell but aren't required to build
           # our application.
           nativeBuildInputs = with pkgs;

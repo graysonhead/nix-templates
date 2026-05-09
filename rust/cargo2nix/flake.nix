@@ -6,47 +6,55 @@
         flake-utils.url = "github:numtide/flake-utils";
         rust-overlay.url = "github:oxalica/rust-overlay";
         rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-        rust-overlay.inputs.flake-utils.follows = "flake-utils";
         nixpkgs.url = "github:nixos/nixpkgs";
-        flake-compat = {
-            url = "github:edolstra/flake-compat";
-            flake = false;
-        };
     };
 
     outputs = inputs: with inputs;
 
         flake-utils.lib.eachDefaultSystem (system:
-            let 
+            let
                 package_name = "changeme";
                 pkgs = import nixpkgs {
                     inherit system;
                     overlays = [
-                            cargo2nix.overlays.default
-                        ];
+                        cargo2nix.overlays.default
+                    ];
                 };
 
-                rustPkgs = pkgs.rustBuilder.makePackageSet {
-                    rustVersion = "1.61.0";
+                # Bootstrap shell provides cargo2nix to generate Cargo.nix.
+                # Run `nix develop` before your first build, then run `cargo2nix -f`
+                # to generate Cargo.nix, after which `nix build` will work.
+                bootstrapShell = pkgs.mkShell {
+                    packages = [
+                        cargo2nix.packages.${system}.cargo2nix
+                        pkgs.rustfmt
+                        pkgs.cargo
+                        pkgs.rustc
+                    ];
+                };
+
+                hasCargoNix = builtins.pathExists ./Cargo.nix;
+
+                rustPkgs = if hasCargoNix then pkgs.rustBuilder.makePackageSet {
+                    rustVersion = "1.87.0";
                     packageFun = import ./Cargo.nix;
-                    extraRustComponents = ["clippy"];
-                };
+                    extraRustComponents = [ "clippy" ];
+                } else null;
 
-                workspaceShell = rustPkgs.workspaceShell {
+                workspaceShell = if hasCargoNix then rustPkgs.workspaceShell {
                     packages = with pkgs; [
                         rustfmt
                         cargo2nix.packages.${system}.cargo2nix
                     ];
-                };
+                } else bootstrapShell;
 
-                ci = pkgs.rustBuilder.runTests rustPkgs.workspace.cargo2nix {};
-
-            in rec {
-                packages = {
+            in {
+                packages = if hasCargoNix then rec {
                     changeme = (rustPkgs.workspace.changeme {}).bin;
-                    default = packages.changeme;
-                };
-                devShell = workspaceShell;
+                    default = changeme;
+                } else { };
+
+                devShells.default = workspaceShell;
             }
         );
 }

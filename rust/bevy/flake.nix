@@ -37,10 +37,9 @@
           cmake
         ] ++ buildInputs ++ nativeBuildInputs;
       in
-      rec {
+      {
         # For `nix build` & `nix run`:
-        defaultPackage = packages.bevy_template;
-        packages = rec {
+        packages = {
           bevy_template = naersk'.buildPackage {
             src = ./.;
             nativeBuildInputs = nativeBuildInputs;
@@ -51,10 +50,19 @@
             # Disables dynamic linking when building with Nix
             cargoBuildOptions = x: x ++ [ "--no-default-features" ];
           };
+          default = naersk'.buildPackage {
+            src = ./.;
+            nativeBuildInputs = nativeBuildInputs;
+            buildInputs = buildInputs;
+            postInstall = ''
+              cp -r assets $out/bin/
+            '';
+            cargoBuildOptions = x: x ++ [ "--no-default-features" ];
+          };
         };
 
         # For `nix develop`:
-        devShell = pkgs.mkShell {
+        devShells.default = pkgs.mkShell {
           nativeBuildInputs = all_deps;
           shellHook = ''
             export CARGO_MANIFEST_DIR=$(pwd)

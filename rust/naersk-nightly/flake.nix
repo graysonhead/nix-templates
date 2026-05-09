@@ -25,11 +25,15 @@
             }))
         ];
       in
-      rec {
+      {
         # For `nix build` & `nix run`:
-        defaultPackage = packages.naersk-nightly;
-        packages = rec {
+        packages = {
           naersk-nightly = naersk'.buildPackage {
+            src = ./.;
+            nativeBuildInputs = nativeBuildInputs;
+            buildInputs = buildInputs;
+          };
+          default = naersk'.buildPackage {
             src = ./.;
             nativeBuildInputs = nativeBuildInputs;
             buildInputs = buildInputs;
@@ -37,7 +41,7 @@
         };
 
         # For `nix develop`:
-        devShell = pkgs.mkShell {
+        devShells.default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
             cargo-expand
             nixpkgs-fmt
