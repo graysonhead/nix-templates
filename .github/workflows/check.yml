@@ -1,0 +1,20 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flake-check:
+    # Needs KVM: every check is a NixOS VM test
+    runs-on: [self-hosted, nix]
+    steps:
+      - uses: actions/checkout@v4
+      - name: nix flake check
+        run: nix flake check --print-build-logs --verbose --show-trace
