@@ -13,22 +13,31 @@
         pkgs = (import nixpkgs) {
           inherit system overlays;
         };
-        naersk' = pkgs.callPackage naersk { };
-        buildInputs = with pkgs; [
+        toolchain = pkgs.rust-bin.selectLatestNightlyWith
+          (toolchain: toolchain.default.override {
+            extensions = [ "rust-src" "clippy" ];
+          });
+        naersk' = pkgs.callPackage naersk {
+          cargo = toolchain;
+          rustc = toolchain;
+        };
+        # Libraries bevy and winit dlopen at run time rather than link against
+        runtimeLibs = with pkgs; [
           vulkan-loader
+          libxkbcommon
+          wayland
+          xorg.libX11
           xorg.libXcursor
           xorg.libXi
           xorg.libXrandr
+        ];
+        buildInputs = with pkgs; [
           alsa-lib
           udev
           pkg-config
-        ];
-        nativeBuildInputs = with pkgs; [
-          libxkbcommon
-          (rust-bin.selectLatestNightlyWith
-            (toolchain: toolchain.default.override {
-              extensions = [ "rust-src" "clippy" ];
-            }))
+        ] ++ runtimeLibs;
+        nativeBuildInputs = [
+          toolchain
         ];
         all_deps = with pkgs; [
           cargo-flamegraph
@@ -39,7 +48,7 @@
       in
       {
         # For `nix build` & `nix run`:
-        packages = {
+        packages = rec {
           bevy_template = naersk'.buildPackage {
             src = ./.;
             nativeBuildInputs = nativeBuildInputs;
@@ -47,18 +56,16 @@
             postInstall = ''
               cp -r assets $out/bin/
             '';
+            # Only the final binary, not naersk's dependencies-only build
+            overrideMain = _: {
+              postFixup = ''
+                patchelf --add-rpath ${pkgs.lib.makeLibraryPath runtimeLibs} $out/bin/bevy_template
+              '';
+            };
             # Disables dynamic linking when building with Nix
             cargoBuildOptions = x: x ++ [ "--no-default-features" ];
           };
-          default = naersk'.buildPackage {
-            src = ./.;
-            nativeBuildInputs = nativeBuildInputs;
-            buildInputs = buildInputs;
-            postInstall = ''
-              cp -r assets $out/bin/
-            '';
-            cargoBuildOptions = x: x ++ [ "--no-default-features" ];
-          };
+          default = bevy_template;
         };
 
         # For `nix develop`:

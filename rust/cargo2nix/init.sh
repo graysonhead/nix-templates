@@ -13,7 +13,7 @@ echo "====================================="
 echo "Generating initial Cargo.nix"
 echo "====================================="
 cargo update
-nix run github:cargo2nix/cargo2nix/release-0.11.0 -- -f
+nix run github:cargo2nix/cargo2nix/release-0.12 -- -o
 echo "====================================="
 echo "Generating flake lockfile"
 echo "====================================="

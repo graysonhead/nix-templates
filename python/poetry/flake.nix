@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs     = { url = "github:nixos/nixpkgs/nixpkgs-unstable"; };
     flake-utils = { url = "github:numtide/flake-utils"; };
+    # Pinned here for default.nix and shell.nix (non-flake users and vscode)
+    flake-compat = {
+      url = "github:edolstra/flake-compat";
+      flake = false;
+    };
     poetry2nix = {
       url = "github:nix-community/poetry2nix";
       inputs.nixpkgs.follows = "nixpkgs";

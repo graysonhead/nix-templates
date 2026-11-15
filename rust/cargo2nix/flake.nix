@@ -2,11 +2,13 @@
     description = "changeme";
 
     inputs = {
-        cargo2nix.url = "github:cargo2nix/cargo2nix/release-0.11.0";
+        cargo2nix.url = "github:cargo2nix/cargo2nix/release-0.12";
         flake-utils.url = "github:numtide/flake-utils";
         rust-overlay.url = "github:oxalica/rust-overlay";
         rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-        nixpkgs.url = "github:nixos/nixpkgs";
+        cargo2nix.inputs.rust-overlay.follows = "rust-overlay";
+        cargo2nix.inputs.nixpkgs.follows = "nixpkgs";
+        nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     };
 
     outputs = inputs: with inputs;

@@ -4,6 +4,9 @@ version = "0.1.0"
 description = ""
 authors = ["Your Name <your@email.com>"]
 
+[tool.poetry.scripts]
+changeme = "changeme:main"
+
 [tool.poetry.dependencies]
 python = "^3.13"
 
